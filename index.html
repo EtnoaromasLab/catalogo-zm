@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo ZEPOL MARIN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'blue-900': '#1e3a8a',
+                        'blue-600': '#2563eb',
+                        'blue-50': '#eff6ff',
+                        'blue-100': '#dbeafe'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .line-clamp-3 {
+            display: -webkit-box;
+            display: box;
+            line-clamp: 3;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            box-orient: vertical;
+            overflow: hidden;
+        }
+        .map-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            overflow: hidden;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .map-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            filter: grayscale(10%) contrast(1.1);
+        }
+        .cart-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background-color: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .cart-icon {
+            position: relative;
+            display: inline-block;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #10b981;
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transform: translateX(400px);
+            transition: transform 0.3s ease-in-out;
+            z-index: 1000;
+            max-width: 300px;
+        }
+        .notification.show {
+            transform: translateX(0);
+        }
+        .notification.error {
+            background-color: #ef4444;
+        }
+        .notification.info {
+            background-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <!-- Header -->
+    <header class="bg-blue-900 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold">Catálogo ZEPOL MARIN</h1>
+                <p class="text-blue-100 text-sm">Productos de lubricación y mantenimiento</p>
+            </div>
+            <button id="cartButton" class="bg-white text-blue-900 px-4 py-2 rounded-lg font-medium hover:bg-blue-50 transition-colors">
+                <div class="cart-icon">
+                    <i class="fas fa-shopping-cart mr-2"></i>
+                    <span id="cartCount" class="cart-badge">0</span>
+                </div>
+                Carrito
+            </button>
+        </div>
+    </header>
+
+    <!-- Notification Container -->
+    <div id="notificationContainer"></div>
+
+    <!-- Google Maps Section -->
+    <div class="container mx-auto px-4 py-6">
+        <div class="map-container">
+           <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3631.0695385815993!2d-82.394737955237!3d23.13296500230265!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x88cd771a48934d7f%3A0x667af7c4941caa02!2sSASA!5e0!3m2!1ses!2sus!4v1763447645629!5m2!1ses!2sus" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8">
+        <!-- Category Filter -->
+        <div class="flex flex-wrap justify-center gap-2 mb-8" id="categoryFilter">
+            <!-- Categories will be populated by JavaScript -->
+        </div>
+
+        <!-- Products Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="productsGrid">
+            <!-- Products will be populated by JavaScript -->
+        </div>
+
+        <!-- Empty State -->
+        <div class="text-center py-12 hidden" id="emptyState">
+            <i class="fas fa-box w-16 h-16 text-gray-400 mx-auto mb-4 text-4xl"></i>
+            <h3 class="text-xl font-medium text-gray-600">No se encontraron productos</h3>
+            <p class="text-gray-500">Intente seleccionar una categoría diferente</p>
+        </div>
+    </div>
+
+    <!-- Cart Modal -->
+    <div id="cartModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-screen overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Carrito de Compras</h2>
+                    <button id="closeCart" class="text-gray-500 hover:text-gray-700" title="Cerrar carrito">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                
+                <div id="cartItems" class="mb-6">
+                    <!-- Cart items will be populated here -->
+                </div>
+                
+                <div id="emptyCart" class="text-center py-8 hidden">
+                    <i class="fas fa-shopping-cart text-gray-400 text-4xl mb-4"></i>
+                    <p class="text-gray-600">Tu carrito está vacío</p>
+                    <p class="text-gray-500 text-sm">Agrega productos para continuar</p>
+                </div>
+                
+                <div id="contactSection" class="hidden">
+                    <div class="border-t pt-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">Contacto Comercial</h3>
+                        <p class="text-gray-600 mb-6">Para procesar tu pedido, contacta con cualquiera de nuestros representantes comerciales:</p>
+                        
+                        <div class="grid md:grid-cols-2 gap-6 mb-6">
+                            <!-- Contacto 1 -->
+                            <div class="border rounded-lg p-4 hover:shadow-md transition-shadow">
+                                <h4 class="font-bold text-lg text-blue-900 mb-2">Ing. Jorge Iglesias Hernández</h4>
+                                <div class="space-y-2 text-sm text-gray-700">
+                                    <p><i class="fas fa-building mr-2 text-blue-600"></i> Zepol Marin S.A.</p>
+                                    <p><i class="fas fa-map-marker-alt mr-2 text-blue-600"></i> Ed. Jerusalén oficina 108</p>
+                                    <p><i class="fas fa-map-pin mr-2 text-blue-600"></i> Centro Negocios Miramar, La Habana</p>
+                                    <p><i class="fas fa-phone mr-2 text-blue-600"></i> (+53) 7204-0264 / 7204-0317</p>
+                                    <p><i class="fas fa-mobile-alt mr-2 text-blue-600"></i> (+53) 52813067</p>
+                                    <p><i class="fas fa-envelope mr-2 text-blue-600"></i> iglesias.zepol@enet.cu</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Contacto 2 -->
+                            <div class="border rounded-lg p-4 hover:shadow-md transition-shadow">
+                                <h4 class="font-bold text-lg text-blue-900 mb-2">Ing. Amaury Pons Somastre</h4>
+                                <div class="space-y-2 text-sm text-gray-700">
+                                    <p><i class="fas fa-building mr-2 text-blue-600"></i> Zepol Marin S.A.</p>
+                                    <p><i class="fas fa-map-marker-alt mr-2 text-blue-600"></i> Miramar Trade Center</p>
+                                    <p><i class="fas fa-map-pin mr-2 text-blue-600"></i> Edificio Jerusalén Oficina 108</p>
+                                    <p><i class="fas fa-map-marker mr-2 text-blue-600"></i> Calle 3ra. entre 78 y 80, La Habana</p>
+                                    <p><i class="fas fa-phone mr-2 text-blue-600"></i> (+53) 7204-0264 / 7204-0317</p>
+                                    <p><i class="fas fa-mobile-alt mr-2 text-blue-600"></i> (+53) 5 2368625</p>
+                                    <p><i class="fas fa-envelope mr-2 text-blue-600"></i> leonardo.zepol@enet.cu</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-blue-50 rounded-lg p-4 mb-6">
+                            <h4 class="font-bold text-blue-900 mb-2">Próximos pasos:</h4>
+                            <ol class="list-decimal list-inside text-sm text-gray-700 space-y-1">
+                                <li>Llama o envía un email a cualquiera de los contactos comerciales</li>
+                                <li>Proporciona la lista de productos de tu carrito</li>
+                                <li>Nuestro representante te brindará asistencia técnica y procesará tu pedido</li>
+                                <li>Recibirás confirmación y detalles de entrega</li>
+                            </ol>
+                        </div>
+                        
+                        <div class="flex gap-3">
+                            <button id="contactEmail1" class="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-envelope mr-2"></i> Email a Jorge Iglesias
+                            </button>
+                            <button id="contactEmail2" class="flex-1 bg-green-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-green-700 transition-colors">
+                                <i class="fas fa-envelope mr-2"></i> Email a Amaury Pons
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-gray-400">© 2025 OLIPES - Catálogo de Productos</p>
+        </div>
+    </footer>
+
+    <script>
+        const productsData = [
+            {
+                id: 1,
+                name: "Averoil 20W50 GTI",
+                category: "Motor 4T",
+                description: "Lubricante de motor mineral multigrado recomendado para motores de cuatro tiempos Euro I y Euro 2 anteriores a 2004, sometidos a regímenes muy severos en taxis, ambulancias, furgones y vehículos comerciales. No recomendado para motores con filtro de partículas diésel (DPF/FAP).",
+                specs: "API SL/CF, MB: 228.1/229.1, VW 501.01/505.00",
+                image: "https://placehold.co/300x200/1e40af/white?text=Averoil+20W50+GTI"
+            },
+            {
+                id: 2,
+                name: "Averoil 10W40 Racing",
+                category: "Motor 4T",
+                description: "Lubricante de alto rendimiento para motores de competición y alta exigencia. Diseñado para soportar temperaturas extremas y proteger componentes críticos bajo condiciones de alto estrés.",
+                specs: "API SN/CF, ACEA A3/B4",
+                image: "https://placehold.co/300x200/dc2626/white?text=Averoil+10W40+Racing"
+            },
+            {
+                id: 3,
+                name: "Maxicer 15W40 TDI",
+                category: "Motor 4T",
+                description: "Lubricante mineral multigrado de larga duración para motores diésel y gasolina anteriores a 2008 en regímenes severos. Ideal para taxis, furgones y vehículos comerciales. No recomendado para motores con DPF/FAP.",
+                specs: "API SL/SJ/CG-4/CF-4, ACEA A3/B4, MB 228.1/229.1, VW 501.01/505.00",
+                image: "https://placehold.co/300x200/059669/white?text=Maxicer+15W40+TDI"
+            },
+            {
+                id: 4,
+                name: "Maxicer 10W40 A3/B4",
+                category: "Motor 4T",
+                description: "Lubricante de motor 10W40 para todo tipo de motores diésel y gasolina anteriores a 2008 o posteriores sin DPF/FAP. Elevado Índice de Viscosidad para excelentes arranques en frío.",
+                specs: "API SL/SJ/CG-4/CF, ACEA A3/B4, MB 228.1/229.1, VW 501.01/505.00",
+                image: "https://placehold.co/300x200/7c3aed/white?text=Maxicer+10W40+A3B4"
+            },
+            {
+                id: 5,
+                name: "Averoil 5W30 C3",
+                category: "Motor 4T",
+                description: "Lubricante de bajo SAPS (cenizas, fósforo, azufre) para motores Euro 5 y Euro 6 con sistemas de postratamiento (SCR, EGR, DPF/FAP). Compatible con Extended Drain y reduce consumo de combustible.",
+                specs: "ACEA C3, API SN/SM/CF, BMW LL-04, MB 229.31/229.51/229.52, VW 502.00/505.01",
+                image: "https://placehold.co/300x200/0891b2/white?text=Averoil+5W30+C3"
+            },
+            {
+                id: 6,
+                name: "Flow Brill",
+                category: "Productos en Spray",
+                description: "Limpiador brillantinador multiusos para plásticos, gomas, salpicaderos y superficies interiores del vehículo. Restaura el aspecto original y protege contra los rayos UV.",
+                specs: "Fórmula no grasa, sin siliconas",
+                image: "https://placehold.co/300x200/ea580c/white?text=Flow+Brill"
+            },
+            {
+                id: 7,
+                name: "Maxigras Cadenas",
+                category: "Grasas Lubricantes",
+                description: "Grasa especial para lubricación de cadenas de transmisión. Alta adherencia y resistencia al lavado con agua. Ideal para motocicletas y maquinaria industrial.",
+                specs: "Base sintética con aditivos EP",
+                image: "https://placehold.co/300x200/16a34a/white?text=Maxigras+Cadenas"
+            },
+            {
+                id: 8,
+                name: "Multiflow Aflojatodo",
+                category: "Productos en Spray",
+                description: "Lubricante anticorrosivo multiusos en spray. Desbloquea piezas agarrotadas, disuelve óxido y protege conexiones eléctricas. Más de 2000 aplicaciones. El aflojatodo más potente del mercado.",
+                specs: "Protección según normas INTA 150492 y 150514A",
+                image: "https://placehold.co/300x200/be123c/white?text=Multiflow+Aflojatodo"
+            },
+            {
+                id: 9,
+                name: "One Shot Evo Diesel",
+                category: "Aditivos",
+                description: "Aditivo diesel multifuncional que limpia inyectores, mejora la combustión, reduce emisiones y protege el sistema de combustible. Especial para motores modernos Euro 5 y 6.",
+                specs: "Tratamiento para 60L de combustible",
+                image: "https://placehold.co/300x200/4338ca/white?text=One+Shot+Evo+Diesel"
+            },
+            {
+                id: 10,
+                name: "Maxigras 46/2",
+                category: "Grasas Lubricantes",
+                description: "Grasa de litio de alta calidad para mecanismos sometidos a cargas elevadas, vibraciones y deslizamientos. Aplicación entre -20°C y +120°C.",
+                specs: "NLGI 2, DIN 51502, ISO-L-XBCEB-2",
+                image: "https://placehold.co/300x200/0f766e/white?text=Maxigras+46/2"
+            },
+            {
+                id: 11,
+                name: "Maxigras C45 Li-EP",
+                category: "Grasas Lubricantes",
+                description: "Grasa de litio con aditivos EP para aplicaciones industriales exigentes. Excelente resistencia a la presión extrema y a la oxidación.",
+                specs: "NLGI 2, DIN 51502 KPF2K-30",
+                image: "https://placehold.co/300x200/701a75/white?text=Maxigras+C45+Li-EP"
+            },
+            {
+                id: 12,
+                name: "Maxigras C45 Li-EP 0000",
+                category: "Grasas Lubricantes",
+                description: "Grasa de litio semifluida para sistemas de lubricación centralizada y aplicaciones donde se requiere fluidez extrema a bajas temperaturas.",
+                specs: "NLGI 0000, Alta penetración",
+                image: "https://placehold.co/300x200/9d174d/white?text=Maxigras+C45+Li-EP+0000"
+            },
+            {
+                id: 13,
+                name: "Masterclean Bris 6C",
+                category: "Lavaparabrisas",
+                description: "Líquido limpiaparabrisas de alta eficacia con fórmula anti-helada hasta -6°C. Elimina insectos, resina y suciedad sin dejar brumas ni rayas.",
+                specs: "Fórmula concentrada, biodegradable",
+                image: "https://placehold.co/300x200/0ca678/white?text=Masterclean+Bris+6C"
+            },
+            {
+                id: 14,
+                name: "Anticongelante 50% G12+",
+                category: "Automoción",
+                description: "Líquido refrigerante concentrado para motores de automoción. Protección anticorrosiva completa y anti-helada hasta -37°C. Compatible con sistemas de aluminio y aleaciones.",
+                specs: "Norma G12+, listo para mezclar 50/50",
+                image: "https://placehold.co/300x200/0891b2/white?text=Anticongelante+50%+G12+"
+            },
+            {
+                id: 15,
+                name: "Anticongelante 30% Classic",
+                category: "Automoción",
+                description: "Líquido refrigerante para vehículos clásicos y anteriores a 2000. Protección óptima contra la congelación hasta -15°C y la corrosión.",
+                specs: "Fórmula tradicional, sin silicatos ni fosfatos agresivos",
+                image: "https://placehold.co/300x200/0284c7/white?text=Anticongelante+30%+Classic"
+            },
+            {
+                id: 16,
+                name: "Maxifluid Brake",
+                category: "Frenos",
+                description: "Líquido de frenos DOT 4 de alto rendimiento. Alto punto de ebullición húmedo y seco para máxima seguridad en condiciones extremas.",
+                specs: "DOT 4, SAE J1704, ISO 4925 Class 6",
+                image: "https://placehold.co/300x200/dc2626/white?text=Maxifluid+Brake"
+            },
+            {
+                id: 17,
+                name: "Maxifluid DX III",
+                category: "Transmisiones",
+                description: "Aceite para transmisiones automáticas de vehículos europeos y americanos. Excelente estabilidad térmica y protección contra el desgaste.",
+                specs: "Compatible con Dexron III, Mercon",
+                image: "https://placehold.co/300x200/92400e/white?text=Maxifluid+DX+III"
+            },
+            {
+                id: 18,
+                name: "Maxifluid ATF DX VI WS",
+                category: "Transmisiones",
+                description: "Fluido para transmisiones automáticas de última generación, especialmente formulado para vehículos Toyota/Lexus con especificación WS.",
+                specs: "Toyota WS, Compatible con transmisiones de 6+ velocidades",
+                image: "https://placehold.co/300x200/be185d/white?text=Maxifluid+ATF+DX+VI+WS"
+            },
+            {
+                id: 19,
+                name: "Maxigear 75W90 GL5",
+                category: "Transmisiones",
+                description: "Aceite para transmisiones manuales y diferenciales. Alta protección EP para engranajes sometidos a cargas extremas.",
+                specs: "API GL-5, SAE 75W90, MIL-PRF-2105E",
+                image: "https://placehold.co/300x200/0369a1/white?text=Maxigear+75W90+GL5"
+            },
+            {
+                id: 20,
+                name: "Maxigear 75W80 GL5",
+                category: "Transmisiones",
+                description: "Aceite de transmisión de baja viscosidad para cajas modernas. Reduce fricción y mejora eficiencia de combustible sin sacrificar protección.",
+                specs: "API GL-5, SAE 75W80, Compatible con VW 501.50",
+                image: "https://placehold.co/300x200/1e3a8a/white?text=Maxigear+75W80+GL5"
+            },
+            {
+                id: 21,
+                name: "Maxigear 80W90 GL5",
+                category: "Transmisiones",
+                description: "Aceite clásico para transmisiones y diferenciales de vehículos comerciales y agrícolas. Excelente relación calidad-precio.",
+                specs: "API GL-5, SAE 80W90",
+                image: "https://placehold.co/300x200/1e40af/white?text=Maxigear+80W90+GL5"
+            },
+            {
+                id: 22,
+                name: "Viscoflow 300",
+                category: "Productos Especiales",
+                description: "Aditivo modificador de viscosidad para aceites de motor. Mejora la estabilidad de la película lubricante en condiciones extremas de temperatura.",
+                specs: "Compatible con aceites minerales y sintéticos",
+                image: "https://placehold.co/300x200/7e22ce/white?text=Viscoflow+300"
+            },
+            {
+                id: 23,
+                name: "Maxigras 102 Serie",
+                category: "Grasas Lubricantes",
+                description: "Gama completa de grasas multipropósito con espesante de litio. Disponible en formatos desde 400g hasta 180kg. Ideal para mantenimiento industrial.",
+                specs: "Grados NLGI 0 a 3, Temperatura -30°C a +130°C",
+                image: "https://placehold.co/300x200/1f2937/white?text=Maxigras+102+Serie"
+            }
+        ];
+
+        const categoryIcons = {
+            "Motor 4T": "fa-car",
+            "Productos en Spray": "fa-spray-can",
+            "Grasas Lubricantes": "fa-cogs",
+            "Aditivos": "fa-bolt",
+            "Lavaparabrisas": "fa-wind",
+            "Automoción": "fa-snowflake",
+            "Frenos": "fa-battery-full",
+            "Transmisiones": "fa-tachometer-alt",
+            "Productos Especiales": "fa-wrench"
+        };
+
+        let selectedCategory = 'Todos';
+        let cart = [];
+
+        function getCategories() {
+            const categories = new Set(productsData.map(p => p.category));
+            return ['Todos', ...Array.from(categories).sort()];
+        }
+
+        function getFilteredProducts() {
+            if (selectedCategory === 'Todos') {
+                return productsData;
+            }
+            return productsData.filter(p => p.category === selectedCategory);
+        }
+
+        function showNotification(message, type = 'success') {
+            const notificationContainer = document.getElementById('notificationContainer');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} mr-3 text-xl"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            notificationContainer.appendChild(notification);
+            
+            // Mostrar la notificación
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            // Ocultar y eliminar después de 3 segundos
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    notificationContainer.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        function addToCart(product) {
+            const existingItem = cart.find(item => item.id === product.id);
+            if (existingItem) {
+                existingItem.quantity += 1;
+                showNotification(`✅ ${product.name} - Cantidad actualizada en el carrito`);
+            } else {
+                cart.push({ ...product, quantity: 1 });
+                showNotification(`✅ ${product.name} agregado al carrito`);
+            }
+            updateCartUI();
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(item => item.id !== productId);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            document.getElementById('cartCount').textContent = cart.reduce((total, item) => total + item.quantity, 0);
+            
+            const cartItems = document.getElementById('cartItems');
+            const emptyCart = document.getElementById('emptyCart');
+            const contactSection = document.getElementById('contactSection');
+            
+            if (cart.length === 0) {
+                cartItems.innerHTML = '';
+                emptyCart.classList.remove('hidden');
+                contactSection.classList.add('hidden');
+            } else {
+                emptyCart.classList.add('hidden');
+                contactSection.classList.remove('hidden');
+                
+                let cartHTML = '';
+                cart.forEach(item => {
+                    cartHTML += `
+                        <div class="flex items-center justify-between py-3 border-b">
+                            <div class="flex-1">
+                                <h4 class="font-medium text-gray-900">${item.name}</h4>
+                                <p class="text-sm text-gray-600">${item.category}</p>
+                                <p class="text-sm text-gray-500">Cantidad: ${item.quantity}</p>
+                            </div>
+                            <button onclick="removeFromCart(${item.id})" class="text-red-600 hover:text-red-800">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+                cartItems.innerHTML = cartHTML;
+            }
+        }
+
+        function renderCategories() {
+            const categories = getCategories();
+            const filterContainer = document.getElementById('categoryFilter');
+            filterContainer.innerHTML = '';
+
+            categories.forEach(category => {
+                const button = document.createElement('button');
+                button.className = `flex items-center gap-2 px-4 py-2 rounded-full font-medium transition-all duration-200 ${
+                    selectedCategory === category
+                        ? 'bg-blue-600 text-white shadow-md'
+                        : 'bg-white text-gray-700 hover:bg-blue-50 hover:text-blue-600 border border-gray-200'
+                }`;
+                
+                if (category !== 'Todos') {
+                    const iconClass = categoryIcons[category] || 'fa-box';
+                    button.innerHTML = `<i class="fas ${iconClass} w-4 h-4"></i> ${category}`;
+                } else {
+                    button.textContent = category;
+                }
+
+                button.addEventListener('click', () => {
+                    selectedCategory = category;
+                    renderCategories();
+                    renderProducts();
+                });
+
+                filterContainer.appendChild(button);
+            });
+        }
+
+        function renderProducts() {
+            const products = getFilteredProducts();
+            const gridContainer = document.getElementById('productsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            if (products.length === 0) {
+                gridContainer.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            gridContainer.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            gridContainer.innerHTML = '';
+
+            products.forEach(product => {
+                const iconClass = categoryIcons[product.category] || 'fa-box';
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 fade-in';
+                card.innerHTML = `
+                    <div class="h-48 overflow-hidden">
+                        <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="p-6">
+                        <div class="flex items-center gap-2 mb-2">
+                            <i class="fas ${iconClass} w-5 h-5 text-blue-600"></i>
+                            <span class="text-sm font-medium text-blue-600">${product.category}</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">${product.name}</h3>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-3">${product.description}</p>
+                        <div class="bg-gray-50 p-3 rounded-lg mb-4">
+                            <p class="text-xs text-gray-500 font-medium">ESPECIFICACIONES</p>
+                            <p class="text-sm text-gray-800">${product.specs}</p>
+                        </div>
+                        <button onclick="addToCart(${JSON.stringify(product).replace(/"/g, '&quot;')})" 
+                                class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-plus mr-2"></i> Agregar al Carrito
+                        </button>
+                    </div>
+                `;
+                gridContainer.appendChild(card);
+            });
+        }
+
+        // Modal functionality
+        const cartModal = document.getElementById('cartModal');
+        const cartButton = document.getElementById('cartButton');
+        const closeCart = document.getElementById('closeCart');
+
+        cartButton.addEventListener('click', () => {
+            cartModal.classList.remove('hidden');
+        });
+
+        closeCart.addEventListener('click', () => {
+            cartModal.classList.add('hidden');
+        });
+
+        // Close modal when clicking outside
+        cartModal.addEventListener('click', (e) => {
+            if (e.target === cartModal) {
+                cartModal.classList.add('hidden');
+            }
+        });
+
+        // Email contact buttons
+        document.getElementById('contactEmail1').addEventListener('click', () => {
+            const subject = encodeURIComponent('Pedido de productos OLIPES');
+            const body = encodeURIComponent(`Hola Ing. Jorge Iglesias Hernández,\n\nEstoy interesado en los siguientes productos del catálogo OLIPES:\n\n${cart.map(item => `- ${item.name} (${item.quantity} unidades)`).join('\n')}\n\nPor favor, contacte conmigo para procesar este pedido.\n\nGracias.`);
+            window.location.href = `mailto:iglesias.zepol@enet.cu?subject=${subject}&body=${body}`;
+        });
+
+        document.getElementById('contactEmail2').addEventListener('click', () => {
+            const subject = encodeURIComponent('Pedido de productos OLIPES');
+            const body = encodeURIComponent(`Hola Ing. Amaury Pons Somastre,\n\nEstoy interesado en los siguientes productos del catálogo OLIPES:\n\n${cart.map(item => `- ${item.name} (${item.quantity} unidades)`).join('\n')}\n\nPor favor, contacte conmigo para procesar este pedido.\n\nGracias.`);
+            window.location.href = `mailto:leonardo.zepol@enet.cu?subject=${subject}&body=${body}`;
+        });
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCategories();
+            renderProducts();
+            updateCartUI();
+        });
+    </script>
+</body>
+</html>
+
